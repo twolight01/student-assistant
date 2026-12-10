@@ -2,7 +2,6 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>工讀時數查詢</title>
-<meta name="claude:search" content="工讀生時數查詢與管理頁面。學生以姓名與密碼登入後可查看自己的支援總時數、已使用與剩餘時數及使用紀錄；後台人員可新增、編輯、刪除學生與時數紀錄，查看每人支援日期，並匯出 Excel 總表。類似工時登記表或時數消消樂。">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style id="css">
 :root{--bg:#f6f7f9;--card:#fff;--tx:#1d2330;--mut:#667085;--bd:#e3e6ec;--ac:#2f6fed;--acbg:#e8f0ff;--ok:#1a9a5b;--warn:#d9480f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -26,20 +25,19 @@ input,select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid 
 .g div{background:var(--bg);border-radius:10px;padding:10px}.g b{display:block;font-size:20px}.g span{color:var(--mut);font-size:13px}
 .chip{display:inline-flex;gap:6px;align-items:center;background:var(--acbg);border-radius:20px;padding:3px 10px;margin:3px 4px 3px 0;font-size:14px}
 .chip a{cursor:pointer;color:var(--warn)}
-.mut{color:var(--mut)}.err{color:var(--warn)}
+.mut{color:var(--mut)}.err{color:var(--warn)}.ok{color:var(--ok)}
 .sc{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:640px}
 th,td{padding:6px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}th{font-size:13px;color:var(--mut)}
 td input{width:84px}td input.n{width:130px}
 .bar2{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--bg);padding:8px 0}
 </style></head>
 <body><div id="root"></div>
-<script type="application/json" id="data">{"students": [{"name": "何芯瑜", "mh": {"10月": 40, "11月": 42, "12月": 31}, "gv": {"10月": 80, "11月": 80, "12月": 80}, "rec": [["10-16", 3], ["11-13", 3], ["11-27", 2]]}, {"name": "吳語涵", "mh": {"10月": 34, "11月": 37, "12月": 31}, "gv": {"10月": 80, "11月": 80, "12月": 80}, "rec": [["10-30", 3], ["11-24", 3], ["12-07", 6]]}, {"name": "李佳恩", "mh": {"10月": 40, "11月": 42, "12月": 31}, "gv": {"10月": 80, "11月": 120, "12月": 80}, "rec": [["10-15", 3], ["10-16", 3], ["10-20", 3], ["10-27", 2], ["10-29", 3]]}, {"name": "陳家鈞", "mh": {"10月": 40, "11月": 42, "12月": 30}, "gv": {"10月": 80, "11月": 80, "12月": 80}, "rec": [["10-8", 3], ["10-15", 3], ["10-29", 3], ["11-03", 1]]}, {"name": "陳晏梓", "mh": {"10月": 40, "11月": 43, "12月": 30}, "gv": {"10月": 80, "11月": 80, "12月": 80}, "rec": [["12-01", 3]]}, {"name": "葉定宇", "mh": {"10月": 40, "11月": 42, "12月": 30}, "gv": {"10月": 80, "11月": 120, "12月": 80}, "rec": [["10-8", 3], ["10-15", 3], ["10-16", 3], ["10-20", 3], ["10-27", 2], ["10-29", 3], ["11-04", 2]]}, {"name": "潘鑫壬", "mh": {"10月": 0, "11月": 33, "12月": 30}, "gv": {"10月": 40, "11月": 80, "12月": 80}, "rec": []}, {"name": "陳冠睿", "mh": {"10月": 0, "11月": 33, "12月": 30}, "gv": {"10月": 40, "11月": 80, "12月": 80}, "rec": [["12-01", 3]]}, {"name": "何祥毓", "mh": {"10月": 0, "11月": 33, "12月": 30}, "gv": {"10月": 0, "11月": 80, "12月": 80}, "rec": []}, {"name": "廖暘舜", "mh": {"10月": 0, "11月": 0, "12月": 0}, "gv": {"10月": 0, "11月": 0, "12月": 80}, "rec": []}, {"name": "蘇珮瑜", "mh": {"10月": 0, "11月": 0, "12月": 13}, "gv": {"10月": 0, "11月": 0, "12月": 80}, "rec": []}], "months": ["10月", "11月", "12月"]}</script>
+
 <script id="app">
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const HEAD={t:'工讀時數查詢',m:document.querySelector('meta[name="claude:search"]').content};
-const _d=JSON.parse($('#data').textContent);let S=_d.students,M=_d.months||[],A=_d.adminPw||null;
-let me=null,lmsg='',lu0='',canSave=false,fm='',tab='q',q='',dirty=false,staff=false,art=null,open=null,msg='',busy=false;
+let S=[],M=[],A=null,ready=false,loadErr='',sha=null;
+let me=null,lmsg='',lu0='',fm='',tab='q',q='',dirty=false,staff=false,open=null,msg='',busy=false;
 const used=s=>s.rec.reduce((a,r)=>a+(+r[1]||0),0);
 const nv=v=>v===''||v==null?0:+v;
 const srt=a=>a.slice().sort((x,y)=>{const p=d=>d.split('-').map(Number);const[a1,a2]=p(x[0]),[b1,b2]=p(y[0]);return a1-b1||a2-b2});
@@ -64,7 +62,7 @@ function viewQ(){
 }
 
 function viewM(){
-  let h='<div class="bar2"><button class="p" data-a="save"'+(dirty&&!busy?'':' disabled')+'>'+(busy?'發佈中…':'儲存並發佈')+'</button><button data-a="addS">＋ 新增學生</button><input id="mn" placeholder="月份 例：1月" style="width:120px"><button data-a="addM">＋ 新增月份</button><button data-a="exp">匯出 Excel</button><span class="'+(dirty?'err':'mut')+'">'+(dirty?'有尚未發佈的變更':'目前資料已是最新')+'</span><span class="err">'+esc(msg)+'</span></div>'
+  let h='<div class="bar2"><button class="p" data-a="save"'+(dirty&&!busy?'':' disabled')+'>'+(busy?'發佈中…':'儲存到 GitHub')+'</button><button data-a="addS">＋ 新增學生</button><input id="mn" placeholder="月份 例：1月" style="width:120px"><button data-a="addM">＋ 新增月份</button><button data-a="exp">匯出 Excel</button><span class="'+(dirty?'err':'mut')+'">'+(dirty?'有尚未儲存的變更':'目前資料已是最新')+'</span>'+MS()+'</div>'
    +ADM()+'<div class="card sc"><table><tr><th rowspan="2">姓名</th>'+M.map((m,j)=>'<th colspan="2">'+esc(m)+' <a data-a="delM" data-j="'+j+'" style="cursor:pointer;color:var(--warn)">✕</a></th>').join('')+'<th rowspan="2">支援總時數</th><th rowspan="2">已使用</th><th rowspan="2">剩餘</th><th rowspan="2"></th></tr><tr>'+M.map(()=>'<th>給的</th><th>工作</th>').join('')+'</tr>';
   S.forEach((s,i)=>{
     const u=used(s),t=tot(s);
@@ -77,7 +75,7 @@ function viewM(){
        +'<div class="row" style="margin-top:8px"><input id="rd" placeholder="日期 例：12-15" style="max-width:150px;flex:none"><input id="rh" type="number" step="0.5" min="0" placeholder="小時" style="max-width:100px;flex:none"><button class="p" data-a="addR" data-i="'+i+'">新增紀錄</button></div>'+PW(s,i)+'</td></tr>';
     }
   });
-  return h+'</table></div><p class="mut">支援總時數 = 各月「給的」合計 − 各月「工作」合計；剩餘 = 支援總時數 − 已使用（使用紀錄自動加總）。修改後請按「儲存並發佈」，學生才會看到最新資料。</p>';
+  return h+'</table></div><p class="mut">支援總時數 = 各月「給的」合計 − 各月「工作」合計；剩餘 = 支援總時數 − 已使用（使用紀錄自動加總）。修改後請按「儲存到 GitHub」，學生才會看到最新資料。</p>';
 }
 
 function viewD(){
@@ -87,14 +85,12 @@ function viewD(){
     const rs=srt(s.rec.filter(inM)),h=rs.reduce((a,r)=>a+r[1],0);n+=rs.length;hs+=h;
     return '<tr><td><b>'+esc(s.name)+'</b></td><td>'+rs.length+'</td><td>'+h+'</td><td>'+(tot(s)-used(s))+'</td><td style="white-space:normal;min-width:220px">'+(rs.length?rs.map(r=>'<span class="chip">'+esc(r[0])+'・'+r[1]+'h</span>').join(''):'<span class="mut">—</span>')+'</td></tr>';
   }).join('');
-  return '<div class="bar2"><select id="fm"><option value="">全部月份</option>'+M.map(m=>'<option value="'+esc(m)+'"'+(m===fm?' selected':'')+'>'+esc(m)+'</option>').join('')+'</select><button class="p" data-a="exp">匯出 Excel 總表</button><span class="err">'+esc(msg)+'</span></div>'
+  return '<div class="bar2"><select id="fm"><option value="">全部月份</option>'+M.map(m=>'<option value="'+esc(m)+'"'+(m===fm?' selected':'')+'>'+esc(m)+'</option>').join('')+'</select><button class="p" data-a="exp">匯出 Excel 總表</button>'+MS()+'</div>'
    +'<div class="card sc"><table><tr><th>姓名</th><th>支援次數</th><th>支援時數</th><th>剩餘(全期間)</th><th>支援日期與時數</th></tr>'+rows+'<tr><td><b>合計</b></td><td><b>'+n+'</b></td><td><b>'+hs+'</b></td><td></td><td></td></tr></table></div><p class="mut">可依月份篩選支援日期（以日期的月份判斷）；剩餘時數為全期間數字，不受篩選影響。</p>';
 }
 async function exportXlsx(){
   try{
     if(!window.XLSX){msg='Excel 元件載入失敗，請重新整理後再試';render();return}
-    const dl=window.claude?await claude.use('downloads'):null;
-    if(!dl){msg='此環境無法下載檔案';render();return}
     const head=['姓名'].concat(M.map(m=>m+'工作時數'),M.map(m=>m+'給的時數'),['支援總時數','支援日期明細','使用時數','剩餘時數']);
     const rows=S.map(s=>{const u=used(s),t=tot(s);return [s.name].concat(M.map(m=>s.mh[m]||0),M.map(m=>s.gv[m]||0),[t,srt(s.rec).map(r=>r[0]+'('+r[1]+')').join('、'),u,t-u])});
     const w1=XLSX.utils.aoa_to_sheet([head].concat(rows));
@@ -105,9 +101,11 @@ async function exportXlsx(){
     const wb=XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb,w1,'總表');XLSX.utils.book_append_sheet(wb,w2,'支援明細');
     const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
-    await dl.save({filename:'工讀時數總表_'+new Date().toISOString().slice(0,10)+'.xlsx',data:buf});
+    const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='工讀時數總表_'+new Date().toISOString().slice(0,10)+'.xlsx';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
     msg='';render();
-  }catch(e){if(!(e&&e.code==='declined')){msg='匯出失敗：'+((e&&(e.message||e.code))||'')}render();}
+  }catch(e){msg='匯出失敗：'+((e&&(e.message||e.code))||'');render();}
 }
 
 const hsh=async(k,p)=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hrs|'+k+'|'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
@@ -124,25 +122,55 @@ async function login(){
   me=x;staff=x.r==='a';tab=staff?'m':'q';q='';lmsg='';lu0='';msg='';
   try{sessionStorage.setItem('me',JSON.stringify(x))}catch(_){}
   render();
+  if(staff&&G.token&&G.repo){await loadRemote();render()}
 }
-function ADM(){return '<div class="card"><b>管理員密碼</b> <span class="'+(A?'mut':'err')+'">'+(A?'已自訂':'目前為預設密碼，請盡快修改')+'</span><div class="row" style="margin-top:8px"><input id="ap" type="password" placeholder="新的管理員密碼（至少 4 字元）" style="max-width:260px;flex:none"><button data-a="setA">修改</button></div></div>'}
+function ADM(){
+  return '<div class="card"><b>管理員密碼</b> <span class="'+(A?'mut':'err')+'">'+(A?'已自訂':'目前為預設密碼，請盡快修改')+'</span><div class="row" style="margin-top:8px"><input id="ap" type="password" placeholder="新的管理員密碼（至少 4 字元）" style="max-width:260px;flex:none"><button data-a="setA">修改</button></div></div>'
+  +'<div class="card"><b>GitHub 儲存設定</b> <span class="'+(G.token&&G.repo?(sha?'ok':'mut'):'err')+'">'+(G.token&&G.repo?(sha?'已連線，可儲存':'已設定，尚未載入最新資料'):'尚未設定，修改無法儲存')+'</span>'
+  +'<div class="row" style="margin-top:8px"><input id="gr" placeholder="帳號/儲存庫 例：myname/work-hours" value="'+esc(G.repo)+'"><input id="gb" placeholder="分支" value="'+esc(G.branch)+'" style="max-width:110px;flex:none"><input id="gp" placeholder="資料檔" value="'+esc(G.path)+'" style="max-width:140px;flex:none"></div>'
+  +'<div class="row" style="margin-top:8px"><input id="gt" type="password" placeholder="Personal Access Token（只存在此瀏覽器）" value="'+esc(G.token)+'"></div>'
+  +'<div class="row" style="margin-top:8px"><button class="p" data-a="ghSave">儲存設定並載入最新資料</button><button data-a="ghLoad">從 GitHub 載入最新資料</button><button class="d" data-a="ghClear">清除 Token</button></div></div>';
+}
 function PW(s,i){return '<div class="row" style="margin-top:8px"><input id="sp" type="password" placeholder="新密碼（至少 4 字元）" style="max-width:220px;flex:none"><button data-a="setP" data-i="'+i+'">設定密碼</button><button data-a="rstP" data-i="'+i+'">重設為預設密碼</button><span class="mut">目前：'+(s.pw?'已自訂密碼':'預設密碼')+'</span></div>'}
-function render(){if(!me){$('#root').innerHTML=loginHtml();return}
+function render(){if(!ready){$('#root').innerHTML='<div class="w"><p class="'+(loadErr?'err':'mut')+'">'+esc(loadErr||'載入中…')+'</p></div>';return}if(!me){$('#root').innerHTML=loginHtml();return}
   $('#root').innerHTML='<div class="w"><h1>工讀時數查詢</h1><p class="sub">'+(staff?'已以管理員身分登入。':'你好，'+esc(me.n)+'。以下是你的時數資料。')+'</p>'
    +'<div class="tabs"><button class="tab'+(tab==='q'?' on':'')+'" data-a="tab" data-t="q">時數查詢</button>'
    +(staff?'<button class="tab'+(tab==='m'?' on':'')+'" data-a="tab" data-t="m">後台管理</button><button class="tab'+(tab==='d'?' on':'')+'" data-a="tab" data-t="d">支援明細</button>':'')+'<button data-a="out" style="margin-left:auto">登出（'+esc(staff?'admin':me.n)+'）</button></div>'
    +(staff&&tab==='m'?viewM():staff&&tab==='d'?viewD():viewQ())+'</div>';
 }
 
-function buildDoc(){
-  const json=JSON.stringify({students:S,months:M,adminPw:A}).replace(/</g,'\\u003c');
-  return '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>'+HEAD.t+'</title><meta name="claude:search" content="'+HEAD.m+'"><script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></'+'script><style id="css">'+$('#css').textContent+'</style></head><body><div id="root"></div><script type="application/json" id="data">'+json+'</'+'script><script id="app">'+$('#app').textContent+'</'+'script></body></html>';
+const MS=()=>msg?'<span class="'+(msg[0]==='✓'?'ok':'err')+'">'+esc(msg)+'</span>':'';
+const DEF=()=>{const h=location.hostname,p=location.pathname.split('/')[1]||'';return{repo:h.endsWith('.github.io')?h.split('.')[0]+'/'+(p&&!p.includes('.')?p:h):'',branch:'main',path:'data.json',token:''}};
+let G=DEF();try{Object.assign(G,JSON.parse(localStorage.getItem('gh')||'{}'))}catch(_){}
+const b64=s=>{let r='';new TextEncoder().encode(s).forEach(c=>r+=String.fromCharCode(c));return btoa(r)};
+const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+async function gh(method,body){
+  const u='https://api.github.com/repos/'+G.repo+'/contents/'+G.path.split('/').map(encodeURIComponent).join('/')+(method==='GET'?'?ref='+encodeURIComponent(G.branch)+'&t='+Date.now():'');
+  const r=await fetch(u,{method,cache:'no-store',headers:{'Authorization':'Bearer '+G.token,'Accept':'application/vnd.github+json'},body:body?JSON.stringify(body):undefined});
+  let j={};try{j=await r.json()}catch(_){}
+  if(!r.ok){const e=new Error(j.message||r.status);e.status=r.status;throw e}
+  return j;
 }
-async function save(){if(!canSave||!art){msg='此環境沒有發佈權限（需為此頁面的編輯者），修改無法儲存';render();return}
+const ghErr=e=>e.status===401?'Token 無效或已過期':e.status===403?'Token 權限不足（需要此儲存庫的 Contents：Read and write）':e.status===404?'找不到儲存庫或資料檔，請檢查「帳號/儲存庫」、分支與檔名':(e.status===409||e.status===422)?'資料已被其他人更新，請按「從 GitHub 載入最新資料」後重新修改':'GitHub 錯誤：'+e.message;
+async function loadRemote(){
+  if(!G.repo||!G.token){return false}
+  try{
+    const j=await gh('GET');
+    const d=JSON.parse(unb64(j.content));
+    S=d.students||[];M=d.months||[];A=d.adminPw||null;sha=j.sha;dirty=false;open=null;msg='✓ 已載入 GitHub 上的最新資料';return true;
+  }catch(e){sha=null;msg=ghErr(e);return false}
+}
+async function save(){
+  if(!G.repo||!G.token){msg='請先在下方「GitHub 儲存設定」填入儲存庫與 Token';render();return}
+  if(!sha){msg='請先按「從 GitHub 載入最新資料」，再儲存';render();return}
   busy=true;msg='';render();
-  try{await art.publish(buildDoc());}
-  catch(e){busy=false;msg=(e&&(e.code==='not_writer'||e.code==='not_granted'))?'你沒有編輯權限':(e&&e.code==='conflict'?'':'發佈失敗：'+((e&&(e.message||e.code))||''));render();}
+  try{
+    const j=await gh('PUT',{message:'更新工讀時數資料 '+new Date().toISOString(),content:b64(JSON.stringify({students:S,months:M,adminPw:A},null,1)),sha,branch:G.branch});
+    sha=j.content.sha;dirty=false;msg='✓ 已儲存到 GitHub，網站約 1～2 分鐘內更新給學生';
+  }catch(e){msg=ghErr(e)}
+  busy=false;render();
 }
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-a]');if(!t)return;
@@ -156,6 +184,11 @@ document.addEventListener('click',e=>{
   else if(a==='delM'){const n=M[j];if(!confirm2('月份 '+n))return;M.splice(j,1);S.forEach(s=>{delete s.mh[n];delete s.gv[n]});dirty=true}
   else if(a==='exp'){exportXlsx();return}
   else if(a==='login'){login();return}
+  else if(a==='ghSave'){G={repo:$('#gr').value.trim(),branch:$('#gb').value.trim()||'main',path:$('#gp').value.trim()||'data.json',token:$('#gt').value.trim()};try{localStorage.setItem('gh',JSON.stringify(G))}catch(_){}
+    if(dirty){msg='✓ 設定已儲存。目前有未儲存的修改，未載入最新資料；請先儲存修改或按「從 GitHub 載入」';render();return}
+    msg='載入中…';render();loadRemote().then(render);return}
+  else if(a==='ghLoad'){if(dirty&&!confirm2('目前未儲存的修改','捨棄'))return;msg='載入中…';render();loadRemote().then(render);return}
+  else if(a==='ghClear'){G.token='';sha=null;try{localStorage.setItem('gh',JSON.stringify(G))}catch(_){}msg='✓ 已清除 Token'}
   else if(a==='out'){me=null;staff=false;tab='q';q='';msg='';try{sessionStorage.removeItem('me')}catch(_){}}
   else if(a==='setA'){const p=$('#ap').value;if(p.length<4){msg='管理員密碼至少 4 個字元';render();return}hsh('admin',p).then(x=>{A=x;dirty=true;msg='';render()});return}
   else if(a==='setP'){const p=$('#sp').value;if(p.length<4){msg='密碼至少 4 個字元';render();return}hsh(S[i].name,p).then(x=>{S[i].pw=x;dirty=true;msg='';render()});return}
@@ -170,24 +203,26 @@ document.addEventListener('click',e=>{
   render();
 });
 let pending=null;
-function confirm2(n){ // alert/confirm are disabled in published pages: two-tap confirm
+function confirm2(n,v='刪除'){ // two-tap confirm
   if(pending===n){pending=null;return true}
-  pending=n;msg='再按一次即可刪除 '+n;render();return false;
+  pending=n;msg='再按一次即可'+v+' '+n;render();return false;
 }
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='lu'||e.target.id==='lp'))login();if(e.key==='Enter'&&e.target.id==='qi'){q=e.target.value;render()}});
 document.addEventListener('change',e=>{
   if(e.target.id==='fm'){fm=e.target.value;render();return}const f=e.target.dataset.f;if(!f)return;const i=+e.target.dataset.i;
   if(f==='m')S[i].mh[e.target.dataset.m]=nv(e.target.value);else if(f==='g')S[i].gv[e.target.dataset.m]=nv(e.target.value);else{S[i][f]=f==='name'?e.target.value.trim():nv(e.target.value);if(f==='name')delete S[i].pw}dirty=true;render();
 });
-try{const x=JSON.parse(sessionStorage.getItem('me')||'null');if(x&&(x.r==='a'||S.some(s=>s.name===x.n))){me=x;staff=x.r==='a';tab=staff?'m':'q'}}catch(_){}
-render();
-(async()=>{
+(async function boot(){
+  render();
   try{
-    if(!window.claude)return;
-    art=await claude.use('artifact');
-    const u=await claude.use('user');
-    canSave=!!art&&!!u&&!!(await u.canEdit());
-    render();
-  }catch(_){}
+    const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error(r.status);
+    const d=await r.json();S=d.students||[];M=d.months||[];A=d.adminPw||null;ready=true;
+  }catch(e){
+    loadErr=location.protocol==='file:'?'無法直接用檔案開啟（瀏覽器限制讀取 data.json）。請部署到 GitHub Pages，或在資料夾執行 python3 -m http.server 後開啟 http://localhost:8000':'讀取 data.json 失敗，請稍後重新整理。';
+  }
+  try{const x=JSON.parse(sessionStorage.getItem('me')||'null');if(ready&&x&&(x.r==='a'||S.some(s=>s.name===x.n))){me=x;staff=x.r==='a';tab=staff?'m':'q'}}catch(_){}
+  render();
+  if(staff&&G.token&&G.repo){await loadRemote();render()}
 })();
 </script></body></html>
