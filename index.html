@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>工讀時數查詢</title>
+<meta name="claude:search" content="工讀生時數查詢與管理頁面。學生以姓名與密碼登入後可查看自己的支援總時數、已使用與剩餘時數及使用紀錄；後台人員可新增、編輯、刪除學生與時數紀錄，查看每人支援日期，並匯出 Excel 總表。類似工時登記表或時數消消樂。">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style id="css">
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1d2330;--mut:#667085;--bd:#e3e6ec;--ac:#2f6fed;--acbg:#e8f0ff;--ok:#1a9a5b;--warn:#d9480f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151c;--card:#1b2030;--tx:#e8ebf2;--mut:#98a2b3;--bd:#2c3347;--ac:#6b9bff;--acbg:#22305a;--ok:#4ac98a;--warn:#ff8f5a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12151c;--card:#1b2030;--tx:#e8ebf2;--mut:#98a2b3;--bd:#2c3347;--ac:#6b9bff;--acbg:#22305a;--ok:#4ac98a;--warn:#ff8f5a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+.w{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 16px;font-size:14px}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tab,button{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:8px 14px;border-radius:10px;cursor:pointer}
+.tab.on,button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+button.d{color:var(--warn)}button:disabled{opacity:.5}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-bottom:14px}
+input,select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row input{flex:1;min-width:140px}
+.big{font-size:44px;font-weight:700;line-height:1.1;color:var(--ok)}.big.low{color:var(--warn)}
+.bar{height:10px;background:var(--acbg);border-radius:6px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:var(--ac)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:12px 0}
+.g div{background:var(--bg);border-radius:10px;padding:10px}.g b{display:block;font-size:20px}.g span{color:var(--mut);font-size:13px}
+.chip{display:inline-flex;gap:6px;align-items:center;background:var(--acbg);border-radius:20px;padding:3px 10px;margin:3px 4px 3px 0;font-size:14px}
+.chip a{cursor:pointer;color:var(--warn)}
+.mut{color:var(--mut)}.err{color:var(--warn)}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{padding:6px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}th{font-size:13px;color:var(--mut)}
+td input{width:84px}td input.n{width:130px}
+.bar2{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--bg);padding:8px 0}
+</style></head>
+<body><div id="root"></div>
+<script type="application/json" id="data">{"students": [{"name": "何芯瑜", "mh": {"10月": 40, "11月": 42, "12月": 31}, "gv": {"10月": 80, "11月": 80, "12月": 80}, "rec": [["10-16", 3], ["11-13", 3], ["11-27", 2]]}, {"name": "吳語涵", "mh": {"10月": 34, "11月": 37, "12月": 31}, "gv": {"10月": 80, "11月": 80, "12月": 80}, "rec": [["10-30", 3], ["11-24", 3], ["12-07", 6]]}, {"name": "李佳恩", "mh": {"10月": 40, "11月": 42, "12月": 31}, "gv": {"10月": 80, "11月": 120, "12月": 80}, "rec": [["10-15", 3], ["10-16", 3], ["10-20", 3], ["10-27", 2], ["10-29", 3]]}, {"name": "陳家鈞", "mh": {"10月": 40, "11月": 42, "12月": 30}, "gv": {"10月": 80, "11月": 80, "12月": 80}, "rec": [["10-8", 3], ["10-15", 3], ["10-29", 3], ["11-03", 1]]}, {"name": "陳晏梓", "mh": {"10月": 40, "11月": 43, "12月": 30}, "gv": {"10月": 80, "11月": 80, "12月": 80}, "rec": [["12-01", 3]]}, {"name": "葉定宇", "mh": {"10月": 40, "11月": 42, "12月": 30}, "gv": {"10月": 80, "11月": 120, "12月": 80}, "rec": [["10-8", 3], ["10-15", 3], ["10-16", 3], ["10-20", 3], ["10-27", 2], ["10-29", 3], ["11-04", 2]]}, {"name": "潘鑫壬", "mh": {"10月": 0, "11月": 33, "12月": 30}, "gv": {"10月": 40, "11月": 80, "12月": 80}, "rec": []}, {"name": "陳冠睿", "mh": {"10月": 0, "11月": 33, "12月": 30}, "gv": {"10月": 40, "11月": 80, "12月": 80}, "rec": [["12-01", 3]]}, {"name": "何祥毓", "mh": {"10月": 0, "11月": 33, "12月": 30}, "gv": {"10月": 0, "11月": 80, "12月": 80}, "rec": []}, {"name": "廖暘舜", "mh": {"10月": 0, "11月": 0, "12月": 0}, "gv": {"10月": 0, "11月": 0, "12月": 80}, "rec": []}, {"name": "蘇珮瑜", "mh": {"10月": 0, "11月": 0, "12月": 13}, "gv": {"10月": 0, "11月": 0, "12月": 80}, "rec": []}], "months": ["10月", "11月", "12月"]}</script>
+<script id="app">
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HEAD={t:'工讀時數查詢',m:document.querySelector('meta[name="claude:search"]').content};
+const _d=JSON.parse($('#data').textContent);let S=_d.students,M=_d.months||[],A=_d.adminPw||null;
+let me=null,lmsg='',lu0='',canSave=false,fm='',tab='q',q='',dirty=false,staff=false,art=null,open=null,msg='',busy=false;
+const used=s=>s.rec.reduce((a,r)=>a+(+r[1]||0),0);
+const nv=v=>v===''||v==null?0:+v;
+const srt=a=>a.slice().sort((x,y)=>{const p=d=>d.split('-').map(Number);const[a1,a2]=p(x[0]),[b1,b2]=p(y[0]);return a1-b1||a2-b2});
+
+const sum=o=>Object.values(o).reduce((a,b)=>a+(+b||0),0);
+const tot=s=>sum(s.gv)-sum(s.mh);
+function viewQ(){
+  const s=me&&me.r==='s'?S.find(x=>x.name===me.n):S.find(x=>x.name===q.trim());
+  let h=!staff?'':'<div class="card"><div class="row"><input id="qi" placeholder="輸入姓名後查詢" value="'+esc(q)+'" autocomplete="off"><button class="p" data-a="search">查詢</button></div></div>';
+  if(staff&&q.trim()&&!s)h+='<div class="card err">找不到「'+esc(q.trim())+'」，請確認姓名是否正確，或洽後台人員。</div>';
+  if(s){
+    const u=used(s),t=tot(s),r=t-u,pct=t>0?Math.min(100,u/t*100):0;
+    h+='<div class="card"><h2 style="margin:0 0 4px">'+esc(s.name)+'</h2><span class="mut">剩餘時數</span>'
+     +'<div class="big'+(r<=10?' low':'')+'">'+r+' <small style="font-size:18px">小時</small></div>'
+     +'<div class="bar"><i style="width:'+pct+'%"></i></div>'
+     +'<div class="g"><div><b>'+t+'</b><span>支援總時數</span></div><div><b>'+u+'</b><span>已使用</span></div><div><b>'+sum(s.gv)+'</b><span>給的時數合計</span></div><div><b>'+sum(s.mh)+'</b><span>工作時數合計</span></div></div>'
+     +'<div class="sc"><table style="min-width:0"><tr><th>月份</th><th>給的時數</th><th>工作時數</th></tr>'+M.map(m=>'<tr><td>'+esc(m)+'</td><td>'+(s.gv[m]||0)+'</td><td>'+(s.mh[m]||0)+'</td></tr>').join('')+'</table></div>'
+     +'<h3 style="margin:14px 0 6px;font-size:15px">使用紀錄</h3>'
+     +(s.rec.length?srt(s.rec).map(r=>'<span class="chip">'+esc(r[0])+'・'+r[1]+' 小時</span>').join(''):'<span class="mut">目前沒有使用紀錄</span>')+'</div>';
+  }
+  return h;
+}
+
+function viewM(){
+  let h='<div class="bar2"><button class="p" data-a="save"'+(dirty&&!busy?'':' disabled')+'>'+(busy?'發佈中…':'儲存並發佈')+'</button><button data-a="addS">＋ 新增學生</button><input id="mn" placeholder="月份 例：1月" style="width:120px"><button data-a="addM">＋ 新增月份</button><button data-a="exp">匯出 Excel</button><span class="'+(dirty?'err':'mut')+'">'+(dirty?'有尚未發佈的變更':'目前資料已是最新')+'</span><span class="err">'+esc(msg)+'</span></div>'
+   +ADM()+'<div class="card sc"><table><tr><th rowspan="2">姓名</th>'+M.map((m,j)=>'<th colspan="2">'+esc(m)+' <a data-a="delM" data-j="'+j+'" style="cursor:pointer;color:var(--warn)">✕</a></th>').join('')+'<th rowspan="2">支援總時數</th><th rowspan="2">已使用</th><th rowspan="2">剩餘</th><th rowspan="2"></th></tr><tr>'+M.map(()=>'<th>給的</th><th>工作</th>').join('')+'</tr>';
+  S.forEach((s,i)=>{
+    const u=used(s),t=tot(s);
+    h+='<tr><td><input class="n" data-f="name" data-i="'+i+'" value="'+esc(s.name)+'"></td>'
+     +M.map(m=>['g','m'].map(f=>'<td><input type="number" step="0.5" min="0" style="width:70px" data-f="'+f+'" data-m="'+esc(m)+'" data-i="'+i+'" value="'+((f==='g'?s.gv:s.mh)[m]||0)+'"></td>').join('')).join('')
+     +'<td>'+t+'</td><td>'+u+'</td><td><b>'+(t-u)+'</b></td><td><button data-a="tog" data-i="'+i+'">紀錄'+(open===i?' ▲':' ▼')+'</button> <button class="d" data-a="delS" data-i="'+i+'">刪除</button></td></tr>';
+    if(open===i){
+      h+='<tr><td colspan="'+(M.length*2+5)+'" style="white-space:normal;background:var(--bg)">'
+       +(s.rec.length?s.rec.map((r,j)=>'<span class="chip">'+esc(r[0])+'・'+r[1]+'h <a data-a="delR" data-i="'+i+'" data-j="'+j+'">✕</a></span>').join(''):'<span class="mut">尚無紀錄　</span>')
+       +'<div class="row" style="margin-top:8px"><input id="rd" placeholder="日期 例：12-15" style="max-width:150px;flex:none"><input id="rh" type="number" step="0.5" min="0" placeholder="小時" style="max-width:100px;flex:none"><button class="p" data-a="addR" data-i="'+i+'">新增紀錄</button></div>'+PW(s,i)+'</td></tr>';
+    }
+  });
+  return h+'</table></div><p class="mut">支援總時數 = 各月「給的」合計 − 各月「工作」合計；剩餘 = 支援總時數 − 已使用（使用紀錄自動加總）。修改後請按「儲存並發佈」，學生才會看到最新資料。</p>';
+}
+
+function viewD(){
+  const mon=fm?parseInt(fm):0,inM=r=>!mon||+r[0].split('-')[0]===mon;
+  let n=0,hs=0;
+  const rows=S.map(s=>{
+    const rs=srt(s.rec.filter(inM)),h=rs.reduce((a,r)=>a+r[1],0);n+=rs.length;hs+=h;
+    return '<tr><td><b>'+esc(s.name)+'</b></td><td>'+rs.length+'</td><td>'+h+'</td><td>'+(tot(s)-used(s))+'</td><td style="white-space:normal;min-width:220px">'+(rs.length?rs.map(r=>'<span class="chip">'+esc(r[0])+'・'+r[1]+'h</span>').join(''):'<span class="mut">—</span>')+'</td></tr>';
+  }).join('');
+  return '<div class="bar2"><select id="fm"><option value="">全部月份</option>'+M.map(m=>'<option value="'+esc(m)+'"'+(m===fm?' selected':'')+'>'+esc(m)+'</option>').join('')+'</select><button class="p" data-a="exp">匯出 Excel 總表</button><span class="err">'+esc(msg)+'</span></div>'
+   +'<div class="card sc"><table><tr><th>姓名</th><th>支援次數</th><th>支援時數</th><th>剩餘(全期間)</th><th>支援日期與時數</th></tr>'+rows+'<tr><td><b>合計</b></td><td><b>'+n+'</b></td><td><b>'+hs+'</b></td><td></td><td></td></tr></table></div><p class="mut">可依月份篩選支援日期（以日期的月份判斷）；剩餘時數為全期間數字，不受篩選影響。</p>';
+}
+async function exportXlsx(){
+  try{
+    if(!window.XLSX){msg='Excel 元件載入失敗，請重新整理後再試';render();return}
+    const dl=window.claude?await claude.use('downloads'):null;
+    if(!dl){msg='此環境無法下載檔案';render();return}
+    const head=['姓名'].concat(M.map(m=>m+'工作時數'),M.map(m=>m+'給的時數'),['支援總時數','支援日期明細','使用時數','剩餘時數']);
+    const rows=S.map(s=>{const u=used(s),t=tot(s);return [s.name].concat(M.map(m=>s.mh[m]||0),M.map(m=>s.gv[m]||0),[t,srt(s.rec).map(r=>r[0]+'('+r[1]+')').join('、'),u,t-u])});
+    const w1=XLSX.utils.aoa_to_sheet([head].concat(rows));
+    w1['!cols']=[{wch:10}].concat(M.map(()=>({wch:13})),M.map(()=>({wch:13})),[{wch:12},{wch:44},{wch:10},{wch:10}]);
+    const det=[['姓名','支援日期','時數']];
+    S.forEach(s=>srt(s.rec).forEach(r=>det.push([s.name,r[0],r[1]])));
+    const w2=XLSX.utils.aoa_to_sheet(det);w2['!cols']=[{wch:10},{wch:10},{wch:8}];
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,w1,'總表');XLSX.utils.book_append_sheet(wb,w2,'支援明細');
+    const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+    await dl.save({filename:'工讀時數總表_'+new Date().toISOString().slice(0,10)+'.xlsx',data:buf});
+    msg='';render();
+  }catch(e){if(!(e&&e.code==='declined')){msg='匯出失敗：'+((e&&(e.message||e.code))||'')}render();}
+}
+
+const hsh=async(k,p)=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hrs|'+k+'|'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+function loginHtml(){return '<div class="w" style="max-width:420px"><h1>工讀時數查詢</h1><p class="sub">請登入以查看時數資料。學生帳號為姓名。</p><div class="card"><div style="display:grid;gap:10px"><input id="lu" placeholder="帳號" autocomplete="username" value="'+esc(lu0)+'"><input id="lp" type="password" placeholder="密碼" autocomplete="current-password"><button class="p" data-a="login">登入</button><span class="err">'+esc(lmsg)+'</span></div></div></div>'}
+async function login(){
+  const u=$('#lu').value.trim(),p=$('#lp').value;lu0=u;
+  if(!u||!p){lmsg='請輸入帳號與密碼';render();return}
+  let ok=false,x=null;
+  try{
+    if(u==='admin'){ok=A?(await hsh('admin',p))===A:p==='admin';if(ok)x={r:'a'}}
+    else{const s=S.find(v=>v.name===u);if(s){ok=s.pw?(await hsh(s.name,p))===s.pw:p==='12345678';if(ok)x={r:'s',n:s.name}}}
+  }catch(_){lmsg='登入失敗，請重新整理後再試';render();return}
+  if(!ok){lmsg='帳號或密碼錯誤';render();return}
+  me=x;staff=x.r==='a';tab=staff?'m':'q';q='';lmsg='';lu0='';msg='';
+  try{sessionStorage.setItem('me',JSON.stringify(x))}catch(_){}
+  render();
+}
+function ADM(){return '<div class="card"><b>管理員密碼</b> <span class="'+(A?'mut':'err')+'">'+(A?'已自訂':'目前為預設密碼，請盡快修改')+'</span><div class="row" style="margin-top:8px"><input id="ap" type="password" placeholder="新的管理員密碼（至少 4 字元）" style="max-width:260px;flex:none"><button data-a="setA">修改</button></div></div>'}
+function PW(s,i){return '<div class="row" style="margin-top:8px"><input id="sp" type="password" placeholder="新密碼（至少 4 字元）" style="max-width:220px;flex:none"><button data-a="setP" data-i="'+i+'">設定密碼</button><button data-a="rstP" data-i="'+i+'">重設為預設密碼</button><span class="mut">目前：'+(s.pw?'已自訂密碼':'預設密碼')+'</span></div>'}
+function render(){if(!me){$('#root').innerHTML=loginHtml();return}
+  $('#root').innerHTML='<div class="w"><h1>工讀時數查詢</h1><p class="sub">'+(staff?'已以管理員身分登入。':'你好，'+esc(me.n)+'。以下是你的時數資料。')+'</p>'
+   +'<div class="tabs"><button class="tab'+(tab==='q'?' on':'')+'" data-a="tab" data-t="q">時數查詢</button>'
+   +(staff?'<button class="tab'+(tab==='m'?' on':'')+'" data-a="tab" data-t="m">後台管理</button><button class="tab'+(tab==='d'?' on':'')+'" data-a="tab" data-t="d">支援明細</button>':'')+'<button data-a="out" style="margin-left:auto">登出（'+esc(staff?'admin':me.n)+'）</button></div>'
+   +(staff&&tab==='m'?viewM():staff&&tab==='d'?viewD():viewQ())+'</div>';
+}
+
+function buildDoc(){
+  const json=JSON.stringify({students:S,months:M,adminPw:A}).replace(/</g,'\\u003c');
+  return '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>'+HEAD.t+'</title><meta name="claude:search" content="'+HEAD.m+'"><script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></'+'script><style id="css">'+$('#css').textContent+'</style></head><body><div id="root"></div><script type="application/json" id="data">'+json+'</'+'script><script id="app">'+$('#app').textContent+'</'+'script></body></html>';
+}
+async function save(){if(!canSave||!art){msg='此環境沒有發佈權限（需為此頁面的編輯者），修改無法儲存';render();return}
+  busy=true;msg='';render();
+  try{await art.publish(buildDoc());}
+  catch(e){busy=false;msg=(e&&(e.code==='not_writer'||e.code==='not_granted'))?'你沒有編輯權限':(e&&e.code==='conflict'?'':'發佈失敗：'+((e&&(e.message||e.code))||''));render();}
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-a]');if(!t)return;
+  const a=t.dataset.a,i=+t.dataset.i,j=+t.dataset.j;
+  if(a==='tab'){tab=t.dataset.t;msg=''}
+  else if(a==='search'){q=$('#qi').value}
+  else if(a==='save'){save();return}
+  else if(a==='addS'){S.push({name:'新學生',mh:{},gv:{},rec:[]});open=S.length-1;dirty=true}
+  else if(a==='delS'){if(!confirm2(S[i].name))return;S.splice(i,1);open=null;dirty=true}
+  else if(a==='addM'){const n=$('#mn').value.trim();if(!n||M.includes(n)){msg=n?'已有這個月份':'請輸入月份名稱，例如 12月';render();return}M.push(n);msg='';dirty=true}
+  else if(a==='delM'){const n=M[j];if(!confirm2('月份 '+n))return;M.splice(j,1);S.forEach(s=>{delete s.mh[n];delete s.gv[n]});dirty=true}
+  else if(a==='exp'){exportXlsx();return}
+  else if(a==='login'){login();return}
+  else if(a==='out'){me=null;staff=false;tab='q';q='';msg='';try{sessionStorage.removeItem('me')}catch(_){}}
+  else if(a==='setA'){const p=$('#ap').value;if(p.length<4){msg='管理員密碼至少 4 個字元';render();return}hsh('admin',p).then(x=>{A=x;dirty=true;msg='';render()});return}
+  else if(a==='setP'){const p=$('#sp').value;if(p.length<4){msg='密碼至少 4 個字元';render();return}hsh(S[i].name,p).then(x=>{S[i].pw=x;dirty=true;msg='';render()});return}
+  else if(a==='rstP'){delete S[i].pw;dirty=true}
+  else if(a==='tog'){open=open===i?null:i}
+  else if(a==='delR'){S[i].rec.splice(j,1);dirty=true}
+  else if(a==='addR'){
+    const d=$('#rd').value.trim(),h=+$('#rh').value;
+    if(!/^\d{1,2}-\d{1,2}$/.test(d)||!(h>0)){msg='請輸入日期（例 12-15）與大於 0 的小時數';render();return}
+    S[i].rec.push([d,h]);msg='';dirty=true;
+  }
+  render();
+});
+let pending=null;
+function confirm2(n){ // alert/confirm are disabled in published pages: two-tap confirm
+  if(pending===n){pending=null;return true}
+  pending=n;msg='再按一次即可刪除 '+n;render();return false;
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='lu'||e.target.id==='lp'))login();if(e.key==='Enter'&&e.target.id==='qi'){q=e.target.value;render()}});
+document.addEventListener('change',e=>{
+  if(e.target.id==='fm'){fm=e.target.value;render();return}const f=e.target.dataset.f;if(!f)return;const i=+e.target.dataset.i;
+  if(f==='m')S[i].mh[e.target.dataset.m]=nv(e.target.value);else if(f==='g')S[i].gv[e.target.dataset.m]=nv(e.target.value);else{S[i][f]=f==='name'?e.target.value.trim():nv(e.target.value);if(f==='name')delete S[i].pw}dirty=true;render();
+});
+try{const x=JSON.parse(sessionStorage.getItem('me')||'null');if(x&&(x.r==='a'||S.some(s=>s.name===x.n))){me=x;staff=x.r==='a';tab=staff?'m':'q'}}catch(_){}
+render();
+(async()=>{
+  try{
+    if(!window.claude)return;
+    art=await claude.use('artifact');
+    const u=await claude.use('user');
+    canSave=!!art&&!!u&&!!(await u.canEdit());
+    render();
+  }catch(_){}
+})();
+</script></body></html>
